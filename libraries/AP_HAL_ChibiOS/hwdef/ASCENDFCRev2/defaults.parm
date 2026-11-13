@@ -8,6 +8,12 @@ SERVO6_FUNCTION 0
 # Onboard u-blox NEO-M9N over I2C. The V4 board (antenna ground clearance
 # fixed) gets a 3D fix; V4 is the only board built from here on.
 GPS1_TYPE 1
+# With GPS, use EKF3 (not DCM only) and require a GPS lock before arming so
+# home, and therefore RTL, is correct. Both are ArduPilot defaults; they are
+# listed so that parameter sets from GPS-less boards (AHRS_EKF_TYPE 0,
+# ARMING_SKIPCHK 8) are not mistaken for the standard setup.
+AHRS_EKF_TYPE 3
+ARMING_SKIPCHK 0
 # No airspeed sensor is fitted on the standard airplane. Set ARSPD_TYPE 1 when
 # an MS4525 pitot sensor is connected to the I2C header.
 ARSPD_TYPE 0
