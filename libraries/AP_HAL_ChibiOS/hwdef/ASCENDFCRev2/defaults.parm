@@ -5,7 +5,13 @@ SERVO3_FUNCTION 19
 SERVO4_FUNCTION 21
 SERVO5_FUNCTION 0
 SERVO6_FUNCTION 0
-# The onboard GPS works over I2C but has not obtained a fix on Rev.2 (antenna
-# ground clearance to be fixed in the next revision), so it is off by default
-# and not required for arming. Set GPS1_TYPE 1 to use it.
-GPS1_TYPE 0
+# Onboard u-blox NEO-M9N over I2C. The V4 board (antenna ground clearance
+# fixed) gets a 3D fix; V4 is the only board built from here on.
+GPS1_TYPE 1
+# No airspeed sensor is fitted on the standard airplane. Set ARSPD_TYPE 1 when
+# an MS4525 pitot sensor is connected to the I2C header.
+ARSPD_TYPE 0
+# The board has no SD card. Onboard (MAVLink) logging only works while a ground
+# station records it and otherwise fails the arming check, so it is off. The
+# ground station still saves telemetry logs (.tlog).
+LOG_BACKEND_TYPE 0
