@@ -1,0 +1,17 @@
+# ASCEND flight controller V4 hardware running ArduCopter on a quad X.
+# Same board and pin map as ASCENDFCRev2; only the default parameters and the
+# IMU sampling differ. Keeps board ID 65093 so the existing bootloader and
+# ardupilot_uploader.py accept it.
+#
+# Flashing Copter onto a board that holds ArduPlane parameters (or the other
+# way round) erases all parameters, because the vehicles use different
+# parameter format versions. Back up parameters before switching vehicles.
+include ../ASCENDFCRev2/hwdef.dat
+
+# IMU for multirotor use: 1.66 kHz through the FIFO, +/-16 g so motor
+# vibration does not clip the accelerometer, and a faster SPI clock (the
+# DSO32 allows 10 MHz; the Plane target keeps 500 kHz). Check the IMU error
+# counts on the bench before flight.
+define HAL_LSM6DSO32_FIFO 1
+undef lsm6dso32
+SPIDEV lsm6dso32 SPI2 DEVID2 IMU_CS MODE3 500*KHZ 4*MHZ

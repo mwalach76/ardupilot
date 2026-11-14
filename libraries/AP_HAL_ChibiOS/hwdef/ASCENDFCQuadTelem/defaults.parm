@@ -1,0 +1,39 @@
+# ArduCopter defaults for the ASCEND FC V4 quad, telemetry/logging image.
+# Same as ASCENDFCQuad/defaults.parm except GPS, compass and logging.
+
+# Quad X, motors 1-4 on outputs 1-4 (see ASCENDFCQuad/defaults.parm).
+FRAME_CLASS 1
+FRAME_TYPE 1
+SERVO1_FUNCTION 33
+SERVO2_FUNCTION 34
+SERVO3_FUNCTION 35
+SERVO4_FUNCTION 36
+SERVO5_FUNCTION 0
+SERVO6_FUNCTION 0
+MOT_PWM_TYPE 0
+MOT_PWM_MIN 1000
+MOT_PWM_MAX 2000
+
+# The I2C lines are the telemetry UART here: no GPS, no compass.
+GPS1_TYPE 0
+COMPASS_ENABLE 0
+AHRS_EKF_TYPE 3
+ARMING_SKIPCHK 0
+
+# Telemetry radio on the I2C header: SERIAL3 = UART4, MAVLink2, 57600 baud.
+SERIAL3_PROTOCOL 2
+SERIAL3_BAUD 57
+
+# Logs stream over MAVLink to the ground station (MAVProxy dataflash_logger).
+# Arming is refused while no ground station is receiving the log, so a
+# tuning flight is never flown unlogged. Set LOG_BACKEND_TYPE 0 to fly
+# without the logger.
+# LOG_BITMASK: ATTITUDE_MED, PM, CTUN, RCIN, RCOUT, PID, MOTBATT; sized for
+# a 57600 baud radio.
+LOG_BACKEND_TYPE 2
+LOG_BITMASK 136282
+
+# CH5: low = Stabilize, high = AltHold. RC failsafe lands (no GPS for RTL).
+FLTMODE_CH 5
+FLTMODE1 0
+FLTMODE6 2

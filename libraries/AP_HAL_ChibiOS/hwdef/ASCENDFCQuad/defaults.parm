@@ -1,0 +1,37 @@
+# ArduCopter defaults for the ASCEND FC V4 on a quad X.
+# This file replaces (does not extend) ASCENDFCRev2/defaults.parm, whose
+# airplane output functions would block the motor assignment.
+
+# Quad X. ArduCopter numbering: M1 front-right CCW, M2 rear-left CCW,
+# M3 front-left CW, M4 rear-right CW. Outputs 1-4 (J3 pins 3/6/9/12, all on
+# TIM1) drive motors 1-4. Check order and direction with props off in the
+# Motor Test page before the first flight.
+FRAME_CLASS 1
+FRAME_TYPE 1
+SERVO1_FUNCTION 33
+SERVO2_FUNCTION 34
+SERVO3_FUNCTION 35
+SERVO4_FUNCTION 36
+SERVO5_FUNCTION 0
+SERVO6_FUNCTION 0
+
+# Airplane ESCs on plain PWM. Calibrate all four ESCs to 1000-2000 us.
+# RC_SPEED (motor update rate) stays at the Copter default of 490 Hz; drop it
+# to 50 if an ESC does not accept fast PWM (the bench test will show this).
+MOT_PWM_TYPE 0
+MOT_PWM_MIN 1000
+MOT_PWM_MAX 2000
+
+# Onboard u-blox NEO-M9N over I2C, EKF3, full arming checks (same as Plane).
+GPS1_TYPE 1
+AHRS_EKF_TYPE 3
+ARMING_SKIPCHK 0
+
+# No SD card: onboard logging off, otherwise arming fails.
+LOG_BACKEND_TYPE 0
+
+# Flight modes on CH5 (two-position switch): low = Stabilize, high = AltHold.
+# The Tx Quad model must not use the mode-linked rates (ch5_rate_mode 0).
+FLTMODE_CH 5
+FLTMODE1 0
+FLTMODE6 2

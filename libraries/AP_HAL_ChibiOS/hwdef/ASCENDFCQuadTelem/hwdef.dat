@@ -1,0 +1,16 @@
+# ASCEND FC V4 quad with the I2C header (JP1/JP2) used as a serial port for a
+# telemetry radio, so flight logs can stream over MAVLink to a ground station.
+#
+# PB8/PB9 run as UART4 RX/TX (SERIAL3) instead of I2C1. The onboard MMC5983
+# compass and NEO-M9N GPS sit on those same lines, so this image has no
+# compass and no GPS: Stabilize/AltHold only. Do not connect anything else to
+# the header. The board's I2C pull-ups stay on the lines (harmless for UART).
+include ../ASCENDFCQuad/hwdef.dat
+
+undef PB8 PB9 I2C1 I2C_ORDER COMPASS AP_GPS_UBLOX_I2C_ENABLED HAL_GPS_UBLOX_I2C_BUS
+define AP_GPS_UBLOX_I2C_ENABLED 0
+
+undef SERIAL_ORDER
+SERIAL_ORDER OTG1 USART1 USART6 UART4
+PB8 UART4_RX UART4
+PB9 UART4_TX UART4
