@@ -382,7 +382,18 @@ void Plane::update_board_health_leds()
 #endif
     hal.gpio->write(HAL_BOARD_IMU_LED_PIN, imu_healthy);
     hal.gpio->write(HAL_BOARD_BARO_LED_PIN, barometer.healthy());
-    hal.gpio->write(HAL_BOARD_GPS_LED_PIN, gps_fixed);
+    // GPS LED: off = no 3D fix; blinking (1 Hz) = 3D fix but the AHRS is
+    // not yet ready for flight; solid = ready. "Ready" uses the same AHRS
+    // checks as arming (configured EKF active and using GPS position, home
+    // set), so a solid LED means GPS will not block arming. A 3D fix alone
+    // can come long before that when the fix accuracy is poor.
+    bool gps_ready = false;
+    if (gps_fixed && ahrs.home_is_set()) {
+        char failure_msg[50] {};
+        gps_ready = ahrs.pre_arm_check(true, failure_msg, sizeof(failure_msg));
+    }
+    const bool blink_on = (AP_HAL::millis() / 500U) % 2U == 0U;
+    hal.gpio->write(HAL_BOARD_GPS_LED_PIN, gps_ready || (gps_fixed && blink_on));
     hal.gpio->write(HAL_BOARD_MAG_LED_PIN, compass_healthy);
 }
 #endif
