@@ -168,6 +168,7 @@ public:
         uint32_t initiated_temp_cal     : 1;    // 1 when temperature calibration starts
         uint32_t temp_cal_saved         : 1;    // 1 when temperature calibration was just saved
         uint32_t temp_cal_failed        : 1;    // 1 when temperature calibration has just failed
+        uint32_t trim_saved             : 1;    // 1 when RC/servo trims were just saved (Plane trim-save)
     };
 
     // The notify flags and values are static to allow direct class access
