@@ -349,6 +349,8 @@ void Plane::trim_radio()
     channel_pitch->set_and_save_trim();
     channel_rudder->set_and_save_trim();
 
+    // Status LED blinks fast for a few seconds (boards with GPIO_LED_1).
+    AP_Notify::events.trim_saved = 1;
     gcs().send_text(MAV_SEVERITY_NOTICE, "trim complete");
 }
 

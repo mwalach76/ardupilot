@@ -44,6 +44,31 @@ bool GPIO_LED_1::init(void)
  */
 void GPIO_LED_1::update(void)
 {
+    const uint32_t now_ms = AP_HAL::millis();
+
+    // A trim save overrides the status pattern with a fast blink for a few
+    // seconds, so the pilot can see on the ground that it was accepted.
+    if (AP_Notify::events.trim_saved) {
+        trim_saved_active = true;
+        trim_saved_start_ms = now_ms;
+        trim_saved_toggle_ms = 0;
+        trim_saved_led_on = false;
+    }
+    if (trim_saved_active) {
+        if (now_ms - trim_saved_start_ms < TRIM_SAVED_MS) {
+            if (trim_saved_toggle_ms == 0 || now_ms - trim_saved_toggle_ms >= TRIM_SAVED_TOGGLE_MS) {
+                trim_saved_toggle_ms = now_ms;
+                trim_saved_led_on = !trim_saved_led_on;
+                hal.gpio->write(AP_NOTIFY_GPIO_LED_1_PIN, trim_saved_led_on ? HAL_GPIO_LED_ON : HAL_GPIO_LED_OFF);
+            }
+            return;
+        }
+        // Done: restart the normal pattern from its first step.
+        trim_saved_active = false;
+        next_bit = 0;
+        last_timestep_ms = 0;
+    }
+
     uint32_t new_pattern;
     if (AP_Notify::flags.initialising) {
         new_pattern = INITIALIZING;
@@ -62,7 +87,6 @@ void GPIO_LED_1::update(void)
         last_timestep_ms = 0;
     }
 
-    const uint32_t now_ms = AP_HAL::millis();
     if (now_ms - last_timestep_ms < 100) {
         return;
     }

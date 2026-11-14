@@ -44,6 +44,15 @@ private:
     uint32_t current_pattern = INITIALIZING;
     uint32_t last_timestep_ms;
     uint8_t next_bit;
+
+    // Fast blink after a trim save: toggles every TRIM_SAVED_TOGGLE_MS (about
+    // 8 Hz, faster than the 5 Hz INITIALIZING pattern) for TRIM_SAVED_MS.
+    static const uint32_t TRIM_SAVED_MS = 3000;
+    static const uint32_t TRIM_SAVED_TOGGLE_MS = 60;
+    uint32_t trim_saved_start_ms {};
+    uint32_t trim_saved_toggle_ms {};
+    bool trim_saved_active {};
+    bool trim_saved_led_on {};
 };
 
 #endif  // AP_NOTIFY_GPIO_LED_1_ENABLED
