@@ -6,6 +6,11 @@
 #if defined(HAL_BOREALIS_V2_DIAGNOSTIC) && HAL_BOREALIS_V2_DIAGNOSTIC
 #include <AP_HAL/SPIDevice.h>
 
+// 1: 1.66 kHz FIFO, +/-16 g (ASCENDFCQuad). 0: 833 Hz polled, +/-4 g (Plane).
+#ifndef HAL_LSM6DSO32_FIFO
+#define HAL_LSM6DSO32_FIFO 0
+#endif
+
 class AP_InertialSensor_LSM6DSO32 : public AP_InertialSensor_Backend {
 public:
     static char diagnostic[50];
@@ -26,5 +31,8 @@ private:
     Rotation _rotation;
     uint32_t _start_ms {};
     bool _speaker_high {};
+#if HAL_LSM6DSO32_FIFO
+    uint8_t _temp_counter {};
+#endif
 };
 #endif

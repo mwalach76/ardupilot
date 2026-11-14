@@ -142,6 +142,31 @@ bool AP_InertialSensor_LSM6DSO32::init()
             break;
         }
     }
+#if HAL_LSM6DSO32_FIFO
+    if (!reset_done || !_dev->setup_checked_registers(7, 20)) {
+        return false;
+    }
+    hal.util->snprintf(diagnostic, sizeof(diagnostic), "V2 IMU: configuration write failed");
+    // Copter: BDU + address increment; SPI-only; accel and gyro at 1.66 kHz,
+    // +/-16 g (FS_XL=11 on the DSO32) and 2000 dps, both batched into the
+    // FIFO at 1.66 kHz in continuous mode. Bypass first to flush the FIFO.
+    if (!_dev->write_register(0x12, 0x44, true) ||
+        !_dev->write_register(0x13, 0x04, true) ||
+        !_dev->write_register(0x18, 0x02, true) ||
+        !_dev->write_register(0x0a, 0x00) ||
+        !_dev->write_register(0x10, 0x8c, true) ||
+        !_dev->write_register(0x11, 0x8c, true) ||
+        !_dev->write_register(0x09, 0x88, true) ||
+        !_dev->write_register(0x0a, 0x06, true)) {
+        return false;
+    }
+    const uint8_t registers[] = {0x12, 0x13, 0x18, 0x10, 0x11, 0x09, 0x0a};
+    for (const auto reg : registers) {
+        uint8_t value = 0;
+        const uint8_t expected = reg == 0x12 ? 0x44 : reg == 0x13 ? 0x04 :
+                                 reg == 0x18 ? 0x02 : reg == 0x10 ? 0x8c :
+                                 reg == 0x11 ? 0x8c : reg == 0x09 ? 0x88 : 0x06;
+#else
     if (!reset_done || !_dev->setup_checked_registers(5, 20)) {
         return false;
     }
@@ -160,6 +185,7 @@ bool AP_InertialSensor_LSM6DSO32::init()
         uint8_t value = 0;
         const uint8_t expected = reg == 0x12 ? 0x44 : reg == 0x13 ? 0x04 :
                                  reg == 0x18 ? 0x02 : reg == 0x10 ? 0x70 : 0x7c;
+#endif
         if (!_dev->read_registers(reg, &value, 1) || value != expected) {
             hal.util->snprintf(diagnostic, sizeof(diagnostic), "V2 IMU: reg %02x got %02x expected %02x", unsigned(reg), unsigned(value), unsigned(expected));
             return false;
@@ -174,8 +200,13 @@ void AP_InertialSensor_LSM6DSO32::start()
 {
     // Private local device type; calibration must never be reused for another sensor.
     constexpr uint8_t local_devtype = 0xf0;
-    if (!_imu.register_accel(accel_instance, 833, _dev->get_bus_id_devtype(local_devtype)) ||
-        !_imu.register_gyro(gyro_instance, 833, _dev->get_bus_id_devtype(local_devtype))) {
+#if HAL_LSM6DSO32_FIFO
+    constexpr uint16_t sample_rate_hz = 1667;
+#else
+    constexpr uint16_t sample_rate_hz = 833;
+#endif
+    if (!_imu.register_accel(accel_instance, sample_rate_hz, _dev->get_bus_id_devtype(local_devtype)) ||
+        !_imu.register_gyro(gyro_instance, sample_rate_hz, _dev->get_bus_id_devtype(local_devtype))) {
         return;
     }
     set_accel_orientation(accel_instance, _rotation);
@@ -186,6 +217,71 @@ void AP_InertialSensor_LSM6DSO32::start()
     _dev->register_periodic_callback(500, FUNCTOR_BIND_MEMBER(&AP_InertialSensor_LSM6DSO32::poll, void));
 }
 
+#if HAL_LSM6DSO32_FIFO
+void AP_InertialSensor_LSM6DSO32::poll()
+{
+    // FIFO_STATUS1/2: DIFF_FIFO[9:0] unread words, bit 6 of STATUS2 = overrun.
+    uint8_t fifo_status[2] {};
+    if (!_dev->read_registers(0x3a, fifo_status, sizeof(fifo_status))) {
+        _inc_gyro_error_count(gyro_instance);
+        _inc_accel_error_count(accel_instance);
+        return;
+    }
+    if ((fifo_status[1] & 0x40) != 0) {
+        // Continuous mode keeps running and drops the oldest samples.
+        _inc_gyro_error_count(gyro_instance);
+        _inc_accel_error_count(accel_instance);
+    }
+    uint16_t unread = fifo_status[0] | (uint16_t(fifo_status[1] & 0x03) << 8);
+    // At 2 kHz polling about 1.7 words arrive per poll; cap backlog draining.
+    if (unread > 32) {
+        unread = 32;
+    }
+    for (uint16_t i = 0; i < unread; i++) {
+        // One word per transaction: tag byte at 0x78, then X/Y/Z little endian.
+        uint8_t word[7];
+        if (!_dev->read_registers(0x78, word, sizeof(word))) {
+            _inc_gyro_error_count(gyro_instance);
+            _inc_accel_error_count(accel_instance);
+            return;
+        }
+        const Vector3f axes(
+            int16_t(uint16_t(word[1]) | (uint16_t(word[2]) << 8)),
+            int16_t(uint16_t(word[3]) | (uint16_t(word[4]) << 8)),
+            int16_t(uint16_t(word[5]) | (uint16_t(word[6]) << 8)));
+        switch (word[0] >> 3) {
+        case 0x01: {  // gyroscope NC, 2000 dps = 70 mdps/LSB
+            Vector3f gyro = axes * radians(0.070f);
+            _rotate_and_correct_gyro(gyro_instance, gyro);
+            _notify_new_gyro_raw_sample(gyro_instance, gyro);
+            break;
+        }
+        case 0x02: {  // accelerometer NC, +/-16 g = 0.488 mg/LSB
+            Vector3f accel = axes * (GRAVITY_MSS * 0.000488f);
+            _rotate_and_correct_accel(accel_instance, accel);
+            _notify_new_accel_raw_sample(accel_instance, accel);
+            break;
+        }
+        default:
+            break;
+        }
+    }
+    // Temperature is not batched; read OUT_TEMP about 10 times per second.
+    if (++_temp_counter >= 200) {
+        _temp_counter = 0;
+        uint8_t t[2];
+        if (_dev->read_registers(0x20, t, sizeof(t))) {
+            _publish_temperature(accel_instance,
+                                 25.0f + int16_t(uint16_t(t[0]) | (uint16_t(t[1]) << 8)) / 256.0f);
+        }
+    }
+    AP_HAL::Device::checkreg reg;
+    if (!_dev->check_next_register(reg)) {
+        _inc_gyro_error_count(gyro_instance);
+        _inc_accel_error_count(accel_instance);
+    }
+}
+#else
 void AP_InertialSensor_LSM6DSO32::poll()
 {
     uint8_t status = 0;
@@ -224,6 +320,7 @@ void AP_InertialSensor_LSM6DSO32::poll()
         _inc_accel_error_count(accel_instance);
     }
 }
+#endif
 
 bool AP_InertialSensor_LSM6DSO32::update()
 {
