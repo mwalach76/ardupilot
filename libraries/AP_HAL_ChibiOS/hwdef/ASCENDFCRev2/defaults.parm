@@ -39,6 +39,10 @@ RC7_OPTION 155
 FLTMODE_CH 5
 FLTMODE1 5
 FLTMODE6 0
+# AUTO switch (CH6, the transmitter's D7 button set to Channel 6 toggle):
+# high = AUTO; low returns to the CH5 mode (FBWA or MANUAL). AUTO needs a
+# GPS fix and a loaded mission; otherwise the FC stays in the CH5 mode.
+RC6_OPTION 16
 # Attitude limits and response (pilot-requested, flown).
 ROLL_LIMIT_DEG 55
 PTCH_LIM_MAX_DEG 30
