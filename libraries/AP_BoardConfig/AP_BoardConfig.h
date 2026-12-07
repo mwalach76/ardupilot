@@ -30,7 +30,15 @@ public:
 
     static const struct AP_Param::GroupInfo var_info[];
 
-    // notify user of a fatal startup error related to available sensors. 
+#if defined(HAL_ASCEND_FACTORY_TEST)
+    // ASCEND FC factory test image: every 5 s, send the raw sensor probe
+    // results (IMU ID, baro PROM, I2C1 scan) as STATUSTEXT for the bench
+    // test script. Called from the scheduler and from the error loop.
+    void factory_test_update(void);
+    static void factory_test_report(void);
+#endif
+
+    // notify user of a fatal startup error related to available sensors.
     static void config_error(const char *reason, ...) FMT_PRINTF(1, 2) NORETURN;
 
     // notify user of a non-fatal startup error related to allocation failures.

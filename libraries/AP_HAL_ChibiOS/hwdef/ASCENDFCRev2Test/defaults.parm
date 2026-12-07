@@ -1,0 +1,68 @@
+# Match the J3 labels; AUX functions are user configurable.
+SERVO1_FUNCTION 70
+SERVO2_FUNCTION 4
+SERVO3_FUNCTION 19
+SERVO4_FUNCTION 21
+SERVO5_FUNCTION 0
+SERVO6_FUNCTION 0
+# Onboard u-blox NEO-M9N over I2C. The V4 board (antenna ground clearance
+# fixed) gets a 3D fix; V4 is the only board built from here on.
+GPS1_TYPE 1
+# With GPS, use EKF3 (not DCM only) and require a GPS lock before arming so
+# home, and therefore RTL, is correct. Both are ArduPilot defaults; they are
+# listed so that parameter sets from GPS-less boards (AHRS_EKF_TYPE 0,
+# ARMING_SKIPCHK 8) are not mistaken for the standard setup.
+AHRS_EKF_TYPE 3
+ARMING_SKIPCHK 0
+# No airspeed sensor is fitted on the standard airplane. Set ARSPD_TYPE 1 when
+# an MS4525 pitot sensor is connected to the I2C header.
+ARSPD_TYPE 0
+# The board has no SD card. Onboard (MAVLink) logging only works while a ground
+# station records it and otherwise fails the arming check, so it is off. The
+# ground station still saves telemetry logs (.tlog).
+LOG_BACKEND_TYPE 0
+# Transmitter Bind button = trim-save: a 1 s hold sends a CH7 pulse. In MANUAL
+# the FC saves surface trims and stick centres, then blinks the status LED fast
+# for 3 s. Rejected outside MANUAL, with sticks far off centre or while rotating.
+RC7_OPTION 155
+
+# ---------------------------------------------------------------------------
+# Flight-tested setup from the airplane flown 2026-11-14 (FBWA and AUTOTUNE,
+# ASCEND FC V4, no airspeed sensor). A builder
+# still does the accelerometer, gyro and compass calibrations, Level Horizon
+# and the radio setup (bind, then trims with the Bind trim-save button).
+# These are defaults: they apply to parameters that were never saved, so a
+# board that has already been set up keeps its own values.
+#
+# Mode switch (CH5, two positions): low = FBWA, high = MANUAL. This matches
+# the transmitter model's full surface rates at CH5 low (ch5_rate_mode 1).
+FLTMODE_CH 5
+FLTMODE1 5
+FLTMODE6 0
+# AUTO switch (CH6, the transmitter's D7 button set to Channel 6 toggle):
+# high = AUTO; low returns to the CH5 mode (FBWA or MANUAL). AUTO needs a
+# GPS fix and a loaded mission; otherwise the FC stays in the CH5 mode.
+RC6_OPTION 16
+# Attitude limits and response (pilot-requested, flown).
+ROLL_LIMIT_DEG 55
+PTCH_LIM_MAX_DEG 30
+RLL2SRV_TCONST 0.3
+PTCH2SRV_TCONST 0.45
+RLL2SRV_RMAX 90
+PTCH2SRV_RMAX_UP 90
+PTCH2SRV_RMAX_DN 90
+AUTOTUNE_LEVEL 7
+# Rate-controller gains from AUTOTUNE on this airframe. A different airframe
+# should run its own AUTOTUNE starting from these.
+RLL_RATE_P 0.0590127
+RLL_RATE_I 0.0590127
+RLL_RATE_D 0.0032653
+RLL_RATE_FF 0.0900232
+RLL_RATE_FLTT 5.30516
+RLL_RATE_FLTD 10
+PTCH_RATE_P 0.125405
+PTCH_RATE_I 0.667278
+PTCH_RATE_D 0.0034061
+PTCH_RATE_FF 0.667278
+PTCH_RATE_FLTT 3.53678
+PTCH_RATE_FLTD 10

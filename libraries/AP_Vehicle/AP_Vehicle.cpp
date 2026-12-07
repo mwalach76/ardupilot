@@ -618,6 +618,9 @@ SCHED_TASK_CLASS arguments:
 
  */
 const AP_Scheduler::Task AP_Vehicle::scheduler_tasks[] = {
+#if defined(HAL_ASCEND_FACTORY_TEST)
+    SCHED_TASK_CLASS(AP_BoardConfig, &vehicle.BoardConfig,     factory_test_update,      1, 200, 254),
+#endif
 #if HAL_GYROFFT_ENABLED
     FAST_TASK_CLASS(AP_GyroFFT,    &vehicle.gyro_fft,       sample_gyros),
 #endif

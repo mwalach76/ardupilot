@@ -24,6 +24,12 @@
 #if defined(HAL_ASCEND_BARO_DIAGNOSTIC)
 #include <AP_Baro/AP_Baro_MS5611.h>
 #endif
+#if defined(HAL_ASCEND_FACTORY_TEST)
+#include <AP_Baro/AP_Baro.h>
+#include <AP_Compass/AP_Compass.h>
+#include <AP_GPS/AP_GPS.h>
+#include <RC_Channel/RC_Channel.h>
+#endif
 
 #include <AP_Common/AP_Common.h>
 #include <AP_HAL/AP_HAL.h>
@@ -538,9 +544,26 @@ void AP_BoardConfig::throw_error(const char *err_type, const char *fmt, va_list 
     uint32_t last_v2_baro_ms = 0;
     const bool v2_baro_ready = strstr(fmt, "INS: unable to initialise driver") != nullptr;
 #endif
+#if defined(HAL_ASCEND_FACTORY_TEST)
+    // The IMU is probed last at startup. If it fails, keep the sensors that
+    // were already started (baro, compass, GPS, RC input) updating so the
+    // factory test can still check them.
+    const bool factory_sensors_started = strstr(fmt, "INS: unable to initialise driver") != nullptr;
+    uint32_t last_factory_ms = 0;
+#endif
     uint32_t last_print_ms = 0;
     while (true) {
         uint32_t now = AP_HAL::millis();
+#if defined(HAL_ASCEND_FACTORY_TEST)
+        if (factory_sensors_started && now - last_factory_ms >= 20) {
+            last_factory_ms = now;
+            AP::baro().update();
+            AP::compass().read();
+            AP::gps().update();
+            rc().read_input();
+        }
+        factory_test_report();
+#endif
 #if defined(HAL_BOREALIS_V2_DIAGNOSTIC) && HAL_BOREALIS_V2_DIAGNOSTIC
         // Keep pressure telemetry available for bench checks while INS blocks startup.
         if (v2_baro_ready && now - last_v2_baro_ms >= 20) {

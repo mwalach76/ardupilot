@@ -1,0 +1,13 @@
+# ASCEND FC (Rev.2/V4) factory test image. NOT FOR FLIGHT.
+# Same pins and board ID as ASCENDFCRev2, so the configurator and the
+# bootloader accept it. Differences:
+#  - startup continues without a barometer;
+#  - if the IMU fails, baro/compass/GPS/RC keep updating in the error loop;
+#  - every 5 s it sends the IMU ID, MS5611 PROM and an I2C1 scan as STATUSTEXT.
+# Run RC-Airplane/fc_board_test.py against it, then flash the release image.
+include ../ASCENDFCRev2/hwdef.dat
+define HAL_ASCEND_FACTORY_TEST 1
+define HAL_ASCEND_BARO_DIAGNOSTIC 1
+define HAL_BARO_ALLOW_INIT_NO_BARO 1
+# Never rewrite the bootloader from the test image.
+define AP_BOOTLOADER_FLASHING_ENABLED 0
