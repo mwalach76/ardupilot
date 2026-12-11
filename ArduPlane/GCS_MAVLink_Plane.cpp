@@ -757,6 +757,17 @@ MAV_RESULT GCS_MAVLINK_Plane::handle_command_int_packet(const mavlink_command_in
 {
     switch(packet.command) {
 
+#if defined(HAL_ASCEND_FACTORY_TEST) && defined(HAL_BOARD_IMU_LED_PIN)
+    case MAV_CMD_USER_1:
+        // ASCEND factory test lamp test: param1 = seconds with every health
+        // LED on (0 ends it, at most 30).
+        if (isnan(packet.param1) || packet.param1 < 0) {
+            return MAV_RESULT_DENIED;
+        }
+        plane.board_led_test_until_ms = AP_HAL::millis() + uint32_t(MIN(packet.param1, 30.0f) * 1000.0f);
+        return MAV_RESULT_ACCEPTED;
+#endif
+
     case MAV_CMD_DO_AUTOTUNE_ENABLE:
         return handle_MAV_CMD_DO_AUTOTUNE_ENABLE(packet);
 

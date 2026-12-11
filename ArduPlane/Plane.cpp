@@ -368,6 +368,17 @@ extern AP_IOMCU iomcu;
 #ifdef HAL_BOARD_IMU_LED_PIN
 void Plane::update_board_health_leds()
 {
+#if defined(HAL_ASCEND_FACTORY_TEST)
+    // Lamp test (MAV_CMD_USER_1 from the ASCEND Board Test app): proves each
+    // LED, its resistor and its STM32 pin work, whatever the sensors report.
+    if (int32_t(board_led_test_until_ms - AP_HAL::millis()) > 0) {
+        hal.gpio->write(HAL_BOARD_IMU_LED_PIN, 1);
+        hal.gpio->write(HAL_BOARD_BARO_LED_PIN, 1);
+        hal.gpio->write(HAL_BOARD_GPS_LED_PIN, 1);
+        hal.gpio->write(HAL_BOARD_MAG_LED_PIN, 1);
+        return;
+    }
+#endif
     bool imu_healthy = false;
 #if AP_INERTIALSENSOR_ENABLED
     imu_healthy = ins.healthy();

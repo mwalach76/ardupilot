@@ -1095,6 +1095,10 @@ private:
     void one_second_loop(void);
 #ifdef HAL_BOARD_IMU_LED_PIN
     void update_board_health_leds();
+#if defined(HAL_ASCEND_FACTORY_TEST)
+    // Factory test lamp test: every health LED on until this time (ms).
+    uint32_t board_led_test_until_ms;
+#endif
 #endif
     void three_hz_loop(void);
 #if AP_AIRSPEED_AUTOCAL_ENABLE
