@@ -37,3 +37,7 @@ LOG_BITMASK 136282
 FLTMODE_CH 5
 FLTMODE1 0
 FLTMODE6 2
+
+# CH6 (Tx D7 button, toggle) enters AUTO and returns to the CH5 mode, as on the
+# airplane. Copter AUTO needs a mission that starts with a TAKEOFF item.
+RC6_OPTION 16
